@@ -184,7 +184,9 @@ struct HubPeer
 
 	bool isU41orAbove() const noexcept
 	{
-		return salt == "b471e49539930dc9b5a131e6247c7387H";
+		return salt == "b471e49539930dc9b5a131e6247c7387I"
+			|| salt == "b471e49539930dc9b5a131e6247c7387H"
+			;
 	}
 
 	void sendReliablePacket(Socket& s, const std::string& data)
@@ -472,33 +474,37 @@ int main(int argc, const char** argv)
 		//std::cout << "Recvd chksum: " << chksum << std::endl;
 
 		uint32_t initial = crc32c::hash((const uint8_t*)data.data() + sr.getPosition(), data.size() - sr.getPosition(), 0);
-		std::string_view salt = "b471e49539930dc9b5a131e6247c7387H"; // >= U41
+		std::string_view salt = "b471e49539930dc9b5a131e6247c7387I"; // >= U43
 		if (crc32c::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 		{
-			salt = "b471e49539930dc9b5a131e6247c7387G"; // < U41 && >= U35.5
+			salt = "b471e49539930dc9b5a131e6247c7387H"; // >= U41
 			if (crc32c::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 			{
-				salt = "b471e49539930dc9b5a131e6247c7387F"; // < U35.5 && >= U33
+				salt = "b471e49539930dc9b5a131e6247c7387G"; // < U41 && >= U35.5
 				if (crc32c::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 				{
-					initial = crc32::hash((const uint8_t*)data.data() + sr.getPosition(), data.size() - sr.getPosition(), 0);
-					salt = "b471e49539930dc9b5a131e6247c7387E"; // < U33 && >= U28
-					if (crc32::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
+					salt = "b471e49539930dc9b5a131e6247c7387F"; // < U35.5 && >= U33
+					if (crc32c::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 					{
-						salt = "b471e49539930dc9b5a131e6247c7387D"; // < U28 && >= U27
+						initial = crc32::hash((const uint8_t*)data.data() + sr.getPosition(), data.size() - sr.getPosition(), 0);
+						salt = "b471e49539930dc9b5a131e6247c7387E"; // < U33 && >= U28
 						if (crc32::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 						{
-							salt = "b471e49539930dc9b5a131e6247c7387B"; // < U27 && >= U23
+							salt = "b471e49539930dc9b5a131e6247c7387D"; // < U28 && >= U27
 							if (crc32::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 							{
-								salt = "b471e49539930dc9b5a131e6247c7387A"; // < U23 && >= U18.18
+								salt = "b471e49539930dc9b5a131e6247c7387B"; // < U27 && >= U23
 								if (crc32::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 								{
-									salt = "6f7fd17e0eb641abQ"; // < U18.18
+									salt = "b471e49539930dc9b5a131e6247c7387A"; // < U23 && >= U18.18
 									if (crc32::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
 									{
-										std::cout << addr.toString() << " - Checksum mismatch: " << string::bin2hex(data) << std::endl;
-										return;
+										salt = "6f7fd17e0eb641abQ"; // < U18.18
+										if (crc32::hash((const uint8_t*)salt.data(), salt.size(), initial) != chksum)
+										{
+											std::cout << addr.toString() << " - Checksum mismatch: " << string::bin2hex(data) << std::endl;
+											return;
+										}
 									}
 								}
 							}
